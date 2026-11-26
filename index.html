@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TicketKoi - Bus Ticket Reservation System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Space Grotesk -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --c0: #17251F;
+            --c1: #344B3A;
+            --c2: #65745A;
+            --c3: #A6A078;
+            --c4: #D6C99A;
+            --c5: #F1EBDD;
+        }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; color: var(--c0); background: var(--c5); }
+        :focus-visible { outline: 2px solid var(--c1); outline-offset: 2px; }
+        header :focus-visible, .hero-bg :focus-visible { outline-color: var(--c4); }
+
+        /* Brand helpers */
+        .bg-brand-primary { background: var(--c0); }
+        .text-brand-primary { color: var(--c0); }
+        .text-brand-accent { color: var(--c4); }
+        .border-brand-accent { border-color: var(--c3); }
+        .brand-font { font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.04em; }
+
+        /* Buttons */
+        button.bg-brand-accent {
+            background: var(--c1);
+            color: var(--c5);
+            transition: background-color .15s ease, box-shadow .15s ease, transform .1s ease;
+        }
+        button.bg-brand-accent:hover {
+            background: var(--c0);
+            box-shadow: 0 4px 10px rgba(23, 37, 31, .25);
+        }
+        .tab-btn.bg-brand-accent, .tab-btn.bg-brand-accent:hover {
+            background: var(--c4);
+            color: var(--c0);
+            box-shadow: none;
+        }
+        .logo-chip { background: var(--c4); }
+
+        /* Surfaces & Cards */
+        .surface {
+            background: #fff;
+            border: 1px solid rgba(214, 201, 154, .85);
+            box-shadow: 0 1px 2px rgba(23, 37, 31, .06), 0 4px 12px rgba(23, 37, 31, .05);
+        }
+        .bus-card { transition: box-shadow .2s ease, border-color .2s ease; }
+        .bus-card:hover {
+            border-color: var(--c3);
+            box-shadow: 0 4px 8px rgba(23, 37, 31, .08), 0 12px 24px rgba(23, 37, 31, .1);
+        }
+        .search-card { box-shadow: 0 20px 40px -12px rgba(0, 0, 0, .4); }
+        .search-card :is(input, select) { color: var(--c0); }
+
+        /* Seat Map Styling */
+        .seat-btn {
+            transition: all 0.15s ease;
+            position: relative;
+        }
+        .seat-available {
+            background: #fff;
+            border: 1.5px solid var(--c2);
+            color: var(--c0);
+            cursor: pointer;
+        }
+        .seat-available:hover {
+            background: var(--c5);
+            border-color: var(--c0);
+            transform: translateY(-1px);
+        }
+        .seat-selected {
+            background: var(--c1);
+            border: 1.5px solid var(--c0);
+            color: var(--c5);
+            font-weight: 800;
+            box-shadow: 0 2px 6px rgba(23, 37, 31, 0.3);
+        }
+        .seat-booked {
+            background: #e5e7eb;
+            border: 1.5px solid #d1d5db;
+            color: #9ca3af;
+            cursor: not-allowed;
+            text-decoration: line-through;
+        }
+
+        /* Drawer Animation */
+        .drawer-open {
+            animation: slideDown 0.25s ease-out forwards;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Modal */
+        .modal-card {
+            background: #fff;
+            border: 1px solid var(--c4);
+            max-height: calc(100dvh - 2rem);
+            overflow-y: auto;
+            box-shadow: 0 24px 60px -16px rgba(23, 37, 31, .5);
+            animation: modalIn .2s ease-out both;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: translateY(8px) scale(.98); }
+            to { opacity: 1; transform: none; }
+        }
+
+        /* Hero */
+        .hero-bg {
+            background-color: var(--c0);
+            background-image: linear-gradient(135deg, rgba(23, 37, 31, .94) 0%, rgba(52, 75, 58, .86) 100%),
+                              url('https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+        }
+    </style>
+</head>
+<body class="text-[#17251F] bg-[#F1EBDD] flex flex-col min-h-screen">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-brand-primary text-white shadow-md sticky top-0 z-40 border-b border-[#344B3A]">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between md:grid md:grid-cols-3">
+            <!-- Left: Custom Bus Vector Logo -->
+            <div class="flex justify-start">
+                <a href="#" onclick="switchTab('search')" class="flex items-center space-x-3 group">
+                    <div class="logo-chip p-1.5 rounded-xl group-hover:scale-105 transition-transform">
+                        <svg class="w-7 h-7 text-[#17251F]" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="36" y="10" width="28" height="7" rx="3.5" fill="currentColor"/>
+                            <rect x="20" y="15" width="60" height="63" rx="12" fill="currentColor"/>
+                            <path d="M20 34H11V40M20 56H11V50" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <rect x="6" y="38" width="9" height="15" rx="3" fill="currentColor"/>
+                            <path d="M80 34H89V40M80 56H89V50" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <rect x="85" y="38" width="9" height="15" rx="3" fill="currentColor"/>
+                            <path d="M29 27C43 24.5 57 24.5 71 27V56C57 58.5 43 58.5 29 56V27Z" fill="#F1EBDD"/>
+                            <circle cx="30" cy="67" r="4.5" fill="#F1EBDD"/>
+                            <circle cx="70" cy="67" r="4.5" fill="#F1EBDD"/>
+                            <rect x="39" y="64" width="22" height="6" rx="1.5" fill="#F1EBDD"/>
+                            <path d="M26 78H41V83C41 85.2091 39.2091 87 37 87H30C27.7909 87 26 85.2091 26 83V78Z" fill="currentColor"/>
+                            <path d="M59 78H74V83C74 85.2091 72.2091 87 70 87H63C60.7909 87 59 85.2091 59 83V78Z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <span class="brand-font text-2xl md:text-[26px] font-bold text-white">Ticket<span class="text-brand-accent">Koi</span></span>
+                </a>
+            </div>
+
+            <!-- Center: Navigation Tabs -->
+            <nav class="hidden md:flex justify-center">
+                <div class="flex space-x-1 bg-[#344B3A]/70 p-1 rounded-lg border border-[#65745A]/50">
+                    <button onclick="switchTab('search')" id="nav-search" class="tab-btn px-3.5 py-1.5 rounded-md text-sm font-bold bg-brand-accent text-[#17251F] shadow-sm transition whitespace-nowrap">
+                        <i class="fa-solid fa-magnifying-glass mr-1.5"></i>Book Ticket
+                    </button>
+                    <button onclick="switchTab('bookings')" id="nav-bookings" class="tab-btn px-3.5 py-1.5 rounded-md text-sm font-semibold text-[#F1EBDD] hover:bg-[#344B3A] transition whitespace-nowrap">
+                        <i class="fa-solid fa-ticket mr-1.5"></i>Bookings <span id="badge-bookings" class="ml-1 bg-[#17251F] text-[#D6C99A] text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                    <button onclick="switchTab('schedules')" id="nav-schedules" class="tab-btn px-3.5 py-1.5 rounded-md text-sm font-semibold text-[#F1EBDD] hover:bg-[#344B3A] transition whitespace-nowrap">
+                        <i class="fa-solid fa-calendar-days mr-1.5"></i>Schedules
+                    </button>
+                    <button onclick="switchTab('passengers')" id="nav-passengers" class="tab-btn px-3.5 py-1.5 rounded-md text-sm font-semibold text-[#F1EBDD] hover:bg-[#344B3A] transition whitespace-nowrap">
+                        <i class="fa-solid fa-users mr-1.5"></i>Passengers <span id="badge-passengers" class="ml-1 bg-[#17251F] text-[#D6C99A] text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Right: Balanced Empty Column for True Centering -->
+            <div class="hidden md:flex justify-end"></div>
+        </div>
+
+        <!-- Mobile Navigation -->
+        <div class="md:hidden flex justify-around bg-[#17251F] py-2 px-2 text-xs font-semibold border-t border-[#344B3A]">
+            <button onclick="switchTab('search')" class="text-[#D6C99A] py-1 px-2 rounded">Book</button>
+            <button onclick="switchTab('bookings')" class="text-[#F1EBDD] py-1 px-2 rounded">Bookings</button>
+            <button onclick="switchTab('schedules')" class="text-[#F1EBDD] py-1 px-2 rounded">Schedules</button>
+            <button onclick="switchTab('passengers')" class="text-[#F1EBDD] py-1 px-2 rounded">Passengers</button>
+        </div>
+    </header>
+
+    <!-- Hero Search Section -->
+    <section id="hero-section" class="hero-bg text-white pt-10 pb-14 px-4 relative overflow-hidden">
+        <div class="max-w-5xl mx-auto relative z-10 text-center">
+            <span class="inline-flex items-center gap-1.5 bg-[#D6C99A]/15 backdrop-blur-sm text-[#D6C99A] text-xs font-semibold px-3.5 py-1 rounded-full mb-3 border border-[#D6C99A]/40">
+                <i class="fa-solid fa-bolt text-[#D6C99A]"></i> Direct Seat Selection & Instant Checkout — No Pre-Registration Needed
+            </span>
+            <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight mb-3 text-white">
+                Compare & book bus tickets in seconds
+            </h1>
+            <p class="italic text-[#F1EBDD] text-xs sm:text-sm md:text-base mb-7">
+                Pick your bus, choose an available seat from the live seat map, and enter passenger details right at checkout
+            </p>
+
+            <!-- Floating Search Box (Busbud style) -->
+            <div class="surface search-card rounded-2xl p-4 md:p-6 text-[#17251F] text-left">
+                <form onsubmit="handleSearch(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                    <!-- Origin -->
+                    <div class="md:col-span-3 relative">
+                        <label class="block text-[11px] font-bold text-[#65745A] uppercase tracking-wider mb-1">Origin</label>
+                        <div class="flex items-center border border-[#A6A078] rounded-xl px-3 py-2.5 focus-within:border-[#344B3A] bg-[#F1EBDD]/60">
+                            <i class="fa-solid fa-circle-dot text-[#17251F] mr-2.5"></i>
+                            <select id="search-from" onchange="handleSearch()" class="w-full bg-transparent font-semibold text-sm focus:outline-none">
+                                <option value="All">All Cities</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Swap Button -->
+                    <div class="md:col-span-1 flex justify-center md:pt-5">
+                        <button type="button" onclick="swapLocations()" title="Swap Origin & Destination" class="w-9 h-9 rounded-full bg-[#F1EBDD] hover:bg-[#D6C99A] text-[#344B3A] hover:text-[#17251F] border border-[#D6C99A] flex items-center justify-center transition">
+                            <i class="fa-solid fa-right-left text-xs"></i>
+                        </button>
+                    </div>
+
+                    <!-- Destination -->
+                    <div class="md:col-span-4 relative">
+                        <label class="block text-[11px] font-bold text-[#65745A] uppercase tracking-wider mb-1">Destination</label>
+                        <div class="flex items-center border border-[#A6A078] rounded-xl px-3 py-2.5 focus-within:border-[#344B3A] bg-[#F1EBDD]/60">
+                            <i class="fa-solid fa-location-dot text-[#65745A] mr-2.5"></i>
+                            <select id="search-to" onchange="handleSearch()" class="w-full bg-transparent font-semibold text-sm focus:outline-none">
+                                <option value="All">All Destinations</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Departure Date -->
+                    <div class="md:col-span-2">
+                        <label class="block text-[11px] font-bold text-[#65745A] uppercase tracking-wider mb-1">Departure</label>
+                        <div class="flex items-center border border-[#A6A078] rounded-xl px-3 py-2.5 bg-[#F1EBDD]/60">
+                            <input type="date" id="search-date" value="2026-11-15" class="w-full bg-transparent font-semibold text-sm focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Search Button -->
+                    <div class="md:col-span-2 pt-5">
+                        <button type="submit" class="w-full bg-brand-accent font-extrabold py-3 px-4 rounded-xl shadow-md transition flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <span>Search</span>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Quick Filter & Coach Type Bar -->
+                <div class="mt-4 pt-3 border-t border-[#D6C99A]/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[#65745A] font-semibold mr-1"><i class="fa-solid fa-fire mr-1"></i>Popular:</span>
+                        <button type="button" onclick="quickRoute('Dhaka', 'Chittagong')" class="px-2.5 py-1 rounded-full bg-[#F1EBDD] hover:bg-[#D6C99A] text-[#17251F] border border-[#D6C99A] font-semibold transition">Dhaka → Chittagong</button>
+                        <button type="button" onclick="quickRoute('Dhaka', 'Cox\'s Bazar')" class="px-2.5 py-1 rounded-full bg-[#F1EBDD] hover:bg-[#D6C99A] text-[#17251F] border border-[#D6C99A] font-semibold transition">Dhaka → Cox's Bazar</button>
+                        <button type="button" onclick="quickRoute('Dhaka', 'Sylhet')" class="px-2.5 py-1 rounded-full bg-[#F1EBDD] hover:bg-[#D6C99A] text-[#17251F] border border-[#D6C99A] font-semibold transition">Dhaka → Sylhet</button>
+                        <button type="button" onclick="quickRoute('All', 'All')" class="px-2.5 py-1 rounded-full bg-[#F1EBDD] hover:bg-[#D6C99A] text-[#344B3A] font-semibold transition">Show All</button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[#65745A] font-semibold">Coach:</span>
+                        <select id="filter-type" onchange="handleSearch()" class="bg-[#F1EBDD] border border-[#D6C99A] rounded-lg px-2 py-1 font-semibold text-[#17251F]">
+                            <option value="All">All Types</option>
+                            <option value="AC">AC</option>
+                            <option value="Non-AC">Non-AC</option>
+                            <option value="Sleeper">Sleeper</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-[#17251F] text-white px-5 py-3 rounded-xl shadow-xl border border-[#65745A] transform translate-y-24 opacity-0 transition-all duration-300 z-50 flex items-center space-x-3">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-[#D6C99A] text-lg"></i>
+        <span id="toast-msg" class="text-sm font-medium">Action completed!</span>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="max-w-5xl mx-auto w-full px-4 py-8 flex-grow">
+
+        <!-- TAB 1: BUSBUD-STYLE SEARCH & INLINE SEAT BOOKING -->
+        <div id="tab-search" class="tab-content">
+            <div id="search-results-heading" class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2 scroll-mt-20">
+                <div>
+                    <h2 class="text-xl font-bold text-[#17251F]">Available Bus Trips</h2>
+                    <p class="text-xs text-[#65745A]">Click <b>Select Seats</b> on any trip to pick your seat and enter passenger details directly.</p>
+                </div>
+                <span id="trip-count" class="text-xs bg-white border border-[#D6C99A] px-3 py-1.5 rounded-full text-[#344B3A] font-bold">Showing available buses</span>
+            </div>
+
+            <!-- Bus Cards List -->
+            <div id="bus-cards-container" class="space-y-4"></div>
+        </div>
+
+        <!-- TAB 2: BOOKING MANAGEMENT -->
+        <div id="tab-bookings" class="tab-content hidden">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
+                <div>
+                    <h2 class="text-2xl font-bold text-[#17251F]">Ticket Bookings</h2>
+                </div>
+            </div>
+
+            <div class="surface rounded-xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-[#F1EBDD] border-b border-[#D6C99A] text-xs font-bold text-[#344B3A] uppercase">
+                                <th class="py-3.5 px-4">PNR Number</th>
+                                <th class="py-3.5 px-4">Passenger</th>
+                                <th class="py-3.5 px-4">Route & Bus</th>
+                                <th class="py-3.5 px-4">Seat(s)</th>
+                                <th class="py-3.5 px-4">Paid</th>
+                                <th class="py-3.5 px-4">Status</th>
+                                <th class="py-3.5 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookings-table-body" class="divide-y divide-[#D6C99A]/50 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: BUS SCHEDULES -->
+        <div id="tab-schedules" class="tab-content hidden">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
+                <div>
+                    <h2 class="text-2xl font-bold text-[#17251F]">Bus Schedules</h2>
+                </div>
+                <button onclick="openScheduleModal()" class="bg-brand-accent font-bold px-4 py-2.5 rounded-lg shadow text-sm flex items-center space-x-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Add Schedule</span>
+                </button>
+            </div>
+
+            <div class="surface rounded-xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-[#F1EBDD] border-b border-[#D6C99A] text-xs font-bold text-[#344B3A] uppercase">
+                                <th class="py-3.5 px-4">ID</th>
+                                <th class="py-3.5 px-4">Operator & Bus</th>
+                                <th class="py-3.5 px-4">Route</th>
+                                <th class="py-3.5 px-4">Date & Time</th>
+                                <th class="py-3.5 px-4">Fare (BDT)</th>
+                                <th class="py-3.5 px-4">Available</th>
+                                <th class="py-3.5 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="schedules-table-body" class="divide-y divide-[#D6C99A]/50 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: PASSENGERS -->
+        <div id="tab-passengers" class="tab-content hidden">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
+                <div>
+                    <h2 class="text-2xl font-bold text-[#17251F]">Registered Passengers</h2>
+                </div>
+                <button onclick="openPassengerModal()" class="bg-brand-accent font-bold px-4 py-2.5 rounded-lg shadow text-sm flex items-center space-x-2">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <span>Add Passenger</span>
+                </button>
+            </div>
+
+            <div class="surface rounded-xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-[#F1EBDD] border-b border-[#D6C99A] text-xs font-bold text-[#344B3A] uppercase">
+                                <th class="py-3.5 px-4">User ID</th>
+                                <th class="py-3.5 px-4">Full Name</th>
+                                <th class="py-3.5 px-4">Email</th>
+                                <th class="py-3.5 px-4">Address</th>
+                                <th class="py-3.5 px-4">Phone / Emergency</th>
+                                <th class="py-3.5 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="passengers-table-body" class="divide-y divide-[#D6C99A]/50 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-[#F1EBDD] border-t border-[#D6C99A] py-5 mt-12">
+        <div class="max-w-5xl mx-auto px-4 flex justify-center items-center text-xs text-[#344B3A]">
+            <div class="font-medium">© 2026 TicketKoi — Bus Ticket Reservation System</div>
+        </div>
+    </footer>
+
+    <!-- ==================== MODALS FOR SCHEDULE & PASSENGER CRUD ==================== -->
+
+    <!-- SCHEDULE MODAL -->
+    <div id="schedule-modal" class="fixed inset-0 bg-[#17251F]/70 hidden items-center justify-center z-50 p-4">
+        <div class="modal-card rounded-2xl max-w-md w-full p-6">
+            <div class="flex justify-between items-center border-b border-[#D6C99A] pb-3 mb-4">
+                <h3 id="schedule-modal-title" class="text-lg font-bold text-[#17251F]">Add Bus Schedule</h3>
+                <button onclick="closeModal('schedule-modal')" class="text-[#65745A] hover:text-[#17251F]"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="saveSchedule(event)" class="space-y-4">
+                <input type="hidden" id="edit-schedule-id">
+                <div>
+                    <label class="block text-xs font-bold text-[#344B3A] uppercase mb-1">Bus Operator</label>
+                    <select id="sched-operator" class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm font-semibold">
+                        <option value="Rishad Express">Rishad Express</option>
+                        <option value="Sara Express">Sara Express</option>
+                        <option value="Green Line">Green Line</option>
+                        <option value="Hanif Enterprise">Hanif Enterprise</option>
+                        <option value="Royal Travels">Royal Travels</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#344B3A] uppercase mb-1">Bus Reg. Number</label>
+                        <input type="text" id="sched-bus" placeholder="DHA-METRO-B-11-1001" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#344B3A] uppercase mb-1">Bus Type</label>
+                        <select id="sched-type" class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm">
+                            <option value="AC">AC</option>
+                            <option value="Non-AC">Non-AC</option>
+                            <option value="Sleeper">Sleeper</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#344B3A] uppercase mb-1">From</label>
+                        <input type="text" id="sched-from" placeholder="Dhaka" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#344B3A] uppercase mb-1">To</label>
+                        <input type="text" id="sched-to" placeholder="Chittagong" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#344B3A] uppercase mb-1">Date</label>
+                        <input type="date" id="sched-date" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#344B3A] uppercase mb-1">Departure Time</label>
+                        <input type="time" id="sched-time" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#344B3A] uppercase mb-1">Fare (BDT)</label>
+                        <input type="number" id="sched-fare" placeholder="900" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#344B3A] uppercase mb-1">Total Seats</label>
+                        <input type="number" id="sched-seats" value="16" min="8" max="45" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-2 pt-3 border-t border-[#D6C99A]">
+                    <button type="button" onclick="closeModal('schedule-modal')" class="px-4 py-2 text-sm font-semibold text-[#344B3A] hover:bg-[#F1EBDD] rounded-lg">Cancel</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold bg-brand-accent rounded-lg shadow">Save Schedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PASSENGER MODAL -->
+    <div id="passenger-modal" class="fixed inset-0 bg-[#17251F]/70 hidden items-center justify-center z-50 p-4">
+        <div class="modal-card rounded-2xl max-w-md w-full p-6">
+            <div class="flex justify-between items-center border-b border-[#D6C99A] pb-3 mb-4">
+                <h3 id="passenger-modal-title" class="text-lg font-bold text-[#17251F]">Add Passenger</h3>
+                <button onclick="closeModal('passenger-modal')" class="text-[#65745A] hover:text-[#17251F]"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="savePassenger(event)" class="space-y-4">
+                <input type="hidden" id="edit-passenger-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#344B3A] uppercase mb-1">First Name</label>
+                        <input type="text" id="pass-fname" placeholder="Ahmed" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#344B3A] uppercase mb-1">Last Name</label>
+                        <input type="text" id="pass-lname" placeholder="Rafi" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-[#344B3A] uppercase mb-1">Email</label>
+                    <input type="email" id="pass-email" placeholder="ahmed.rafi@gmail.com" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-[#344B3A] uppercase mb-1">Address</label>
+                    <input type="text" id="pass-address" placeholder="Gulshan-1, Dhaka" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-[#344B3A] uppercase mb-1">Phone Number</label>
+                    <input type="text" id="pass-phone" placeholder="+8801911223302" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div class="flex justify-end space-x-2 pt-3 border-t border-[#D6C99A]">
+                    <button type="button" onclick="closeModal('passenger-modal')" class="px-4 py-2 text-sm font-semibold text-[#344B3A] hover:bg-[#F1EBDD] rounded-lg">Cancel</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold bg-brand-accent rounded-lg shadow">Save Passenger</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        // Standard Seat Layout per Bus (Matching 'seat' table structure)
+        const STANDARD_SEATS = ['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3', 'B4', 'C1', 'C2', 'C3', 'C4', 'D1', 'D2', 'D3', 'D4'];
+        const SLEEPER_SEATS = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12'];
+
+        // Promo Codes from SQL 'promotion' table
+        const PROMO_CODES = {
+            'WINTER2026': 15,
+            'STUDENT10': 10,
+            'FIRSTTRIP': 12.5,
+            'FAMILY20': 20
+        };
+
+        // Initial Schedules (from ticketkoi_db.sql)
+        let schedules = [
+            { id: 1, operator: "Rishad Express", busReg: "DHA-METRO-B-11-1001", busType: "AC", from: "Dhaka", to: "Chittagong", date: "2026-11-15", depTime: "08:00", arrTime: "14:30", fare: 900, totalSeats: 16 },
+            { id: 2, operator: "Sara Express", busReg: "DHA-METRO-B-11-1002", busType: "Non-AC", from: "Dhaka", to: "Sylhet", date: "2026-11-15", depTime: "09:30", arrTime: "15:00", fare: 700, totalSeats: 16 },
+            { id: 3, operator: "Green Line", busReg: "DHA-METRO-B-11-1003", busType: "Sleeper", from: "Dhaka", to: "Cox's Bazar", date: "2026-11-15", depTime: "22:00", arrTime: "07:30", fare: 1500, totalSeats: 12 },
+            { id: 4, operator: "Hanif Enterprise", busReg: "CTG-METRO-C-12-2001", busType: "AC", from: "Dhaka", to: "Rajshahi", date: "2026-11-16", depTime: "07:30", arrTime: "13:30", fare: 800, totalSeats: 16 },
+            { id: 5, operator: "Royal Travels", busReg: "SYL-METRO-D-14-3002", busType: "Sleeper", from: "Dhaka", to: "Cox's Bazar", date: "2026-11-17", depTime: "21:30", arrTime: "06:45", fare: 1400, totalSeats: 12 },
+            { id: 6, operator: "Rishad Express", busReg: "DHA-METRO-B-11-1004", busType: "AC", from: "Chittagong", to: "Dhaka", date: "2026-11-15", depTime: "10:00", arrTime: "16:30", fare: 900, totalSeats: 16 },
+            { id: 7, operator: "Sara Express", busReg: "SYL-METRO-D-14-3001", busType: "Non-AC", from: "Sylhet", to: "Dhaka", date: "2026-11-15", depTime: "11:00", arrTime: "16:45", fare: 700, totalSeats: 16 },
+            { id: 8, operator: "Green Line", busReg: "CTG-METRO-C-12-2003", busType: "Sleeper", from: "Cox's Bazar", to: "Dhaka", date: "2026-11-15", depTime: "21:00", arrTime: "06:30", fare: 1500, totalSeats: 12 },
+            { id: 9, operator: "Hanif Enterprise", busReg: "RAJ-METRO-E-15-4001", busType: "AC", from: "Rajshahi", to: "Dhaka", date: "2026-11-16", depTime: "14:00", arrTime: "20:00", fare: 800, totalSeats: 16 },
+            { id: 10, operator: "Rishad Express", busReg: "DHA-METRO-B-11-1005", busType: "AC", from: "Dhaka", to: "Noakhali", date: "2026-11-15", depTime: "08:30", arrTime: "13:30", fare: 650, totalSeats: 16 },
+            { id: 11, operator: "Rishad Express", busReg: "NOAK-METRO-N-19-8001", busType: "AC", from: "Noakhali", to: "Dhaka", date: "2026-11-15", depTime: "15:00", arrTime: "20:00", fare: 650, totalSeats: 16 }
+        ];
+
+        // Initial Passengers (User + Passenger + User_Phone joined view)
+        let passengers = [
+            { id: 2, firstName: "Ahmed", lastName: "Rafi", email: "ahmed.rafi@gmail.com", address: "Gulshan-1, Dhaka", phone: "+8801911223302" },
+            { id: 3, firstName: "Raisul", lastName: "Islam", email: "raisul.islam@gmail.com", address: "Jatrabari, Dhaka", phone: "+8801911223303" },
+            { id: 4, firstName: "Abdur", lastName: "Razzak", email: "abdur.razzak@gmail.com", address: "Mirpur-10, Dhaka", phone: "+8801911223304" },
+            { id: 7, firstName: "Samiya", lastName: "Nahar", email: "samiya.nahar@gmail.com", address: "Bashundhara R/A, Dhaka", phone: "+8801911223307" },
+            { id: 13, firstName: "Jiba", lastName: "Akter", email: "jiba.akter@gmail.com", address: "Staffquarter, Dhaka", phone: "+8801911223313" }
+        ];
+
+        // Initial Bookings (Booking + Booking_Seat joined view)
+        let bookings = [
+            { id: 1, pnr: "PNR-2026-001", passengerId: 2, scheduleId: 1, seats: ["A1"], totalPaid: 900, status: "Confirmed" },
+            { id: 2, pnr: "PNR-2026-002", passengerId: 3, scheduleId: 1, seats: ["A2"], totalPaid: 900, status: "Confirmed" },
+            { id: 3, pnr: "PNR-2026-003", passengerId: 4, scheduleId: 2, seats: ["B1"], totalPaid: 700, status: "Pending" },
+            { id: 4, pnr: "PNR-2026-004", passengerId: 7, scheduleId: 3, seats: ["S1", "S2"], totalPaid: 3000, status: "Confirmed" }
+        ];
+
+        // State for Busbud-style inline drawer
+        let activeDrawerScheduleId = null;
+        let selectedSeats = [];
+        let appliedDiscount = 0;
+
+        // Helper: Get all booked seats for a specific schedule (Prevents double booking!)
+        function getBookedSeatsForSchedule(scheduleId) {
+            const booked = new Set();
+            bookings.forEach(b => {
+                if (b.scheduleId === scheduleId && b.status !== 'Cancelled') {
+                    b.seats.forEach(seat => booked.add(seat));
+                }
+            });
+            return booked;
+        }
+
+        // Helper: Calculate live available seats dynamically
+        function getAvailableSeatCount(schedule) {
+            const seatList = schedule.busType === 'Sleeper' ? SLEEPER_SEATS : STANDARD_SEATS;
+            const booked = getBookedSeatsForSchedule(schedule.id);
+            return seatList.length - booked.size;
+        }
+
+        // Toast Notification
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toast-msg');
+            const icon = document.getElementById('toast-icon');
+            msg.textContent = message;
+            icon.className = isError ? "fa-solid fa-circle-exclamation text-red-400 text-lg" : "fa-solid fa-circle-check text-[#D6C99A] text-lg";
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-24', 'opacity-0'), 3500);
+        }
+
+        // Tab Switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            const hero = document.getElementById('hero-section');
+            hero.classList.toggle('hidden', tabName !== 'search');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-accent', 'text-[#17251F]', 'font-bold', 'shadow-sm');
+                btn.classList.add('text-[#F1EBDD]', 'font-semibold');
+            });
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-brand-accent', 'text-[#17251F]', 'font-bold', 'shadow-sm');
+                activeBtn.classList.remove('text-[#F1EBDD]', 'font-semibold');
+            }
+            renderAll();
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+            document.getElementById(modalId).classList.remove('flex');
+        }
+
+        // ==================== BUSBUD-STYLE TRIP CARDS & INLINE SEAT DRAWER ====================
+
+        function toggleSeatDrawer(scheduleId) {
+            if (activeDrawerScheduleId === scheduleId) {
+                activeDrawerScheduleId = null;
+                selectedSeats = [];
+                appliedDiscount = 0;
+            } else {
+                activeDrawerScheduleId = scheduleId;
+                selectedSeats = [];
+                appliedDiscount = 0;
+            }
+            handleSearch();
+        }
+
+        function toggleSeatSelection(scheduleId, seatNumber) {
+            const bookedSeats = getBookedSeatsForSchedule(scheduleId);
+            if (bookedSeats.has(seatNumber)) {
+                showToast(`Seat ${seatNumber} is already booked!`, true);
+                return;
+            }
+
+            if (selectedSeats.includes(seatNumber)) {
+                selectedSeats = selectedSeats.filter(s => s !== seatNumber);
+            } else {
+                if (selectedSeats.length >= 4) {
+                    showToast("Maximum 4 seats allowed per booking.", true);
+                    return;
+                }
+                selectedSeats.push(seatNumber);
+            }
+            updateCheckoutSummary(scheduleId);
+            renderSeatGridOnly(scheduleId);
+        }
+
+        function renderSeatGridOnly(scheduleId) {
+            const schedule = schedules.find(s => s.id === scheduleId);
+            const gridContainer = document.getElementById(`seat-grid-${scheduleId}`);
+            if (!schedule || !gridContainer) return;
+
+            const seatList = schedule.busType === 'Sleeper' ? SLEEPER_SEATS : STANDARD_SEATS;
+            const bookedSeats = getBookedSeatsForSchedule(scheduleId);
+
+            gridContainer.innerHTML = seatList.map((seat, idx) => {
+                const isBooked = bookedSeats.has(seat);
+                const isSelected = selectedSeats.includes(seat);
+                let btnClass = "seat-available";
+                if (isBooked) btnClass = "seat-booked";
+                else if (isSelected) btnClass = "seat-selected";
+
+                const aisleMargin = (schedule.busType !== 'Sleeper' && idx % 4 === 1) ? "mr-4" : "";
+
+                return `
+                    <button type="button"
+                        ${isBooked ? 'disabled title="Already Booked"' : `onclick="toggleSeatSelection(${scheduleId}, '${seat}')"`}
+                        class="seat-btn ${btnClass} ${aisleMargin} py-2 px-1 rounded-lg text-xs font-bold flex flex-col items-center justify-center">
+                        <i class="fa-solid fa-couch text-[10px] mb-0.5 opacity-75"></i>
+                        <span>${seat}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function checkExistingPassengerByEmail(emailInput, scheduleId) {
+            const email = emailInput.value.trim().toLowerCase();
+            const existing = passengers.find(p => p.email.toLowerCase() === email);
+            const hint = document.getElementById(`passenger-match-hint-${scheduleId}`);
+
+            if (existing) {
+                document.getElementById(`chk-fname-${scheduleId}`).value = existing.firstName;
+                document.getElementById(`chk-lname-${scheduleId}`).value = existing.lastName;
+                document.getElementById(`chk-phone-${scheduleId}`).value = existing.phone;
+                document.getElementById(`chk-address-${scheduleId}`).value = existing.address;
+                if (hint) {
+                    hint.innerHTML = `<i class="fa-solid fa-user-check text-[#344B3A] mr-1"></i> Welcome back, <b>${existing.firstName}</b>! Details auto-filled.`;
+                    hint.classList.remove('hidden');
+                }
+            } else if (hint) {
+                hint.innerHTML = `<i class="fa-solid fa-user-plus text-[#65745A] mr-1"></i> New passenger — account will be created automatically on booking.`;
+                hint.classList.remove('hidden');
+            }
+        }
+
+        function applyPromoCode(scheduleId) {
+            const codeInput = document.getElementById(`chk-promo-${scheduleId}`);
+            const code = codeInput.value.trim().toUpperCase();
+            if (PROMO_CODES[code]) {
+                appliedDiscount = PROMO_CODES[code];
+                showToast(`Promo '${code}' applied! ${appliedDiscount}% discount.`);
+            } else {
+                appliedDiscount = 0;
+                showToast("Invalid promo code. Try WINTER2026 or STUDENT10.", true);
+            }
+            updateCheckoutSummary(scheduleId);
+        }
+
+        function updateCheckoutSummary(scheduleId) {
+            const schedule = schedules.find(s => s.id === scheduleId);
+            const summaryEl = document.getElementById(`checkout-summary-${scheduleId}`);
+            if (!schedule || !summaryEl) return;
+
+            const count = selectedSeats.length;
+            const subtotal = count * schedule.fare;
+            const discountAmt = subtotal * (appliedDiscount / 100);
+            const finalTotal = subtotal - discountAmt;
+
+            summaryEl.innerHTML = `
+                <div class="flex justify-between text-xs text-[#344B3A] mb-1">
+                    <span>Selected Seats (${count}):</span>
+                    <span class="font-bold text-[#17251F]">${count > 0 ? selectedSeats.join(', ') : 'None selected'}</span>
+                </div>
+                <div class="flex justify-between text-xs text-[#344B3A] mb-1">
+                    <span>Subtotal (${count} × ৳${schedule.fare}):</span>
+                    <span>৳${subtotal.toFixed(0)}</span>
+                </div>
+                ${appliedDiscount > 0 ? `
+                <div class="flex justify-between text-xs text-emerald-700 font-semibold mb-1">
+                    <span>Promo Discount (${appliedDiscount}%):</span>
+                    <span>-৳${discountAmt.toFixed(0)}</span>
+                </div>` : ''}
+                <div class="flex justify-between text-base font-extrabold text-[#17251F] pt-2 border-t border-[#D6C99A]">
+                    <span>Total Payable:</span>
+                    <span>৳${finalTotal.toFixed(0)}</span>
+                </div>
+            `;
+        }
+
+        function completeDirectBooking(e, scheduleId) {
+            e.preventDefault();
+            if (selectedSeats.length === 0) {
+                showToast("Please select at least one available seat from the seat map.", true);
+                return;
+            }
+
+            const currentlyBooked = getBookedSeatsForSchedule(scheduleId);
+            const conflict = selectedSeats.find(s => currentlyBooked.has(s));
+            if (conflict) {
+                showToast(`Sorry! Seat ${conflict} was just booked. Please select another seat.`, true);
+                renderSeatGridOnly(scheduleId);
+                return;
+            }
+
+            const firstName = document.getElementById(`chk-fname-${scheduleId}`).value.trim();
+            const lastName = document.getElementById(`chk-lname-${scheduleId}`).value.trim();
+            const email = document.getElementById(`chk-email-${scheduleId}`).value.trim();
+            const phone = document.getElementById(`chk-phone-${scheduleId}`).value.trim();
+            const address = document.getElementById(`chk-address-${scheduleId}`).value.trim();
+            const paymentMethod = document.getElementById(`chk-payment-${scheduleId}`).value;
+
+            let passenger = passengers.find(p => p.email.toLowerCase() === email.toLowerCase());
+            if (!passenger) {
+                const newUserId = passengers.length ? Math.max(...passengers.map(p => p.id)) + 1 : 1;
+                passenger = { id: newUserId, firstName, lastName, email, address, phone };
+                passengers.push(passenger);
+            } else {
+                passenger.firstName = firstName;
+                passenger.lastName = lastName;
+                passenger.phone = phone;
+                passenger.address = address;
+            }
+
+            const schedule = schedules.find(s => s.id === scheduleId);
+            const subtotal = selectedSeats.length * schedule.fare;
+            const finalTotal = subtotal - (subtotal * (appliedDiscount / 100));
+
+            const newBookingId = bookings.length ? Math.max(...bookings.map(b => b.id)) + 1 : 1;
+            const pnr = `PNR-2026-${String(newBookingId).padStart(3, '0')}`;
+
+            bookings.unshift({
+                id: newBookingId,
+                pnr: pnr,
+                passengerId: passenger.id,
+                scheduleId: scheduleId,
+                seats: [...selectedSeats],
+                totalPaid: Math.round(finalTotal),
+                paymentMethod: paymentMethod,
+                status: "Confirmed"
+            });
+
+            activeDrawerScheduleId = null;
+            selectedSeats = [];
+            appliedDiscount = 0;
+
+            showToast(`Booking Confirmed! PNR: ${pnr} (${passenger.firstName})`);
+            renderAll();
+        }
+
+        function renderBusCards(filteredList = schedules) {
+            const container = document.getElementById('bus-cards-container');
+            const count = filteredList.length;
+            document.getElementById('trip-count').textContent = `${count} ${count === 1 ? 'bus' : 'buses'} available`;
+
+            if (filteredList.length === 0) {
+                container.innerHTML = `<div class="surface p-8 rounded-xl text-center text-[#344B3A]">No buses found matching your filters. Click <b>Show All</b> to view all routes.</div>`;
+                return;
+            }
+
+            container.innerHTML = filteredList.map(s => {
+                const availCount = getAvailableSeatCount(s);
+                const isExpanded = activeDrawerScheduleId === s.id;
+
+                return `
+                <div class="surface bus-card rounded-2xl overflow-hidden ${isExpanded ? 'ring-2 ring-[#344B3A]' : ''}">
+                    <!-- Top Trip Summary Row -->
+                    <div class="p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div class="md:w-1/4">
+                            <div class="flex items-center space-x-2">
+                                <span class="font-extrabold text-[#17251F] text-lg">${s.operator}</span>
+                            </div>
+                            <p class="text-xs text-[#65745A] font-mono mt-0.5">${s.busReg}</p>
+                            <div class="flex items-center gap-2 mt-2">
+                                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${s.busType === 'AC' ? 'bg-[#D6C99A] text-[#17251F]' : s.busType === 'Sleeper' ? 'bg-[#17251F] text-[#D6C99A]' : 'bg-[#F1EBDD] text-[#344B3A]'}">
+                                    ${s.busType}
+                                </span>
+                                <span class="text-[11px] text-[#65745A]"><i class="fa-solid fa-wifi mr-1"></i><i class="fa-solid fa-plug"></i></span>
+                            </div>
+                        </div>
+
+                        <div class="md:w-2/4 flex items-center justify-between w-full bg-[#F1EBDD]/80 p-3.5 rounded-xl border border-[#D6C99A]/50">
+                            <div>
+                                <p class="text-lg font-extrabold text-[#17251F]">${s.depTime}</p>
+                                <p class="text-sm font-semibold text-[#344B3A]">${s.from}</p>
+                            </div>
+                            <div class="flex flex-col items-center px-3">
+                                <span class="text-[11px] text-[#65745A] font-semibold">${s.date}</span>
+                                <div class="w-20 sm:w-28 h-[2px] bg-[#A6A078] relative my-1.5">
+                                    <i class="fa-solid fa-bus text-[#344B3A] text-xs absolute -top-1.5 left-1/2 -translate-x-1/2 bg-[#F1EBDD] px-1"></i>
+                                </div>
+                                <span class="text-[11px] font-bold ${availCount > 5 ? 'text-[#344B3A]' : 'text-amber-700'}">
+                                    ${availCount} seats available
+                                </span>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-lg font-extrabold text-[#17251F]">${s.arrTime || '15:00'}</p>
+                                <p class="text-sm font-semibold text-[#344B3A]">${s.to}</p>
+                            </div>
+                        </div>
+
+                        <div class="md:w-1/4 w-full flex md:flex-col justify-between items-center md:items-end border-t md:border-t-0 pt-3 md:pt-0">
+                            <div class="md:text-right">
+                                <span class="text-[11px] text-[#65745A] block">Per seat</span>
+                                <span class="text-2xl font-extrabold text-[#17251F]">৳${s.fare}</span>
+                            </div>
+                            <button onclick="toggleSeatDrawer(${s.id})" class="mt-0 md:mt-2 ${isExpanded ? 'bg-[#17251F] text-[#D6C99A]' : 'bg-brand-accent'} font-extrabold text-sm px-5 py-2.5 rounded-xl shadow transition flex items-center gap-1.5">
+                                <span>${isExpanded ? 'Close' : 'Select Seats'}</span>
+                                <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- BUSBUD-STYLE INLINE SEAT MAP & DIRECT PASSENGER CHECKOUT DRAWER -->
+                    ${isExpanded ? `
+                    <div class="drawer-open bg-[#F1EBDD]/60 border-t border-[#D6C99A] p-5 md:p-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                            
+                            <!-- Left: Live Interactive Seat Map -->
+                            <div class="lg:col-span-5 bg-white p-4 rounded-xl border border-[#D6C99A]">
+                                <div class="flex justify-between items-center border-b border-[#D6C99A]/50 pb-2.5 mb-3">
+                                    <h4 class="font-bold text-sm text-[#17251F]"><i class="fa-solid fa-chair mr-1.5 text-[#344B3A]"></i>Select Your Seat(s)</h4>
+                                    <span class="text-[11px] font-semibold text-[#65745A] bg-[#F1EBDD] px-2 py-0.5 rounded"><i class="fa-solid fa-dharmachakra mr-1"></i>Driver Front</span>
+                                </div>
+
+                                <!-- Legend -->
+                                <div class="flex justify-around text-[11px] font-semibold mb-4 bg-[#F1EBDD]/60 py-1.5 rounded-lg">
+                                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-white border border-[#65745A] inline-block"></span> Available</span>
+                                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#344B3A] inline-block"></span> Selected</span>
+                                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-gray-300 inline-block"></span> Booked</span>
+                                </div>
+
+                                <!-- Seat Grid -->
+                                <div id="seat-grid-${s.id}" class="grid ${s.busType === 'Sleeper' ? 'grid-cols-3' : 'grid-cols-4'} gap-2 max-w-[260px] mx-auto"></div>
+                            </div>
+
+                            <!-- Right: Direct Passenger Info & Instant Checkout -->
+                            <div class="lg:col-span-7 bg-white p-5 rounded-xl border border-[#D6C99A]">
+                                <h4 class="font-bold text-sm text-[#17251F] border-b border-[#D6C99A]/50 pb-2.5 mb-3">
+                                    <i class="fa-solid fa-user-pen mr-1.5 text-[#344B3A]"></i>Passenger & Checkout Details
+                                </h4>
+                                <form onsubmit="completeDirectBooking(event, ${s.id})" class="space-y-3">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-[#344B3A] uppercase mb-1">Email Address (Auto-detects returning passenger)</label>
+                                        <input type="email" id="chk-email-${s.id}" oninput="checkExistingPassengerByEmail(this, ${s.id})" placeholder="e.g. ahmed.rafi@gmail.com" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm focus:border-[#344B3A] focus:outline-none">
+                                        <p id="passenger-match-hint-${s.id}" class="text-[11px] text-[#65745A] mt-1 hidden"></p>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-[#344B3A] uppercase mb-1">First Name</label>
+                                            <input type="text" id="chk-fname-${s.id}" placeholder="First Name" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm focus:border-[#344B3A] focus:outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-[#344B3A] uppercase mb-1">Last Name</label>
+                                            <input type="text" id="chk-lname-${s.id}" placeholder="Last Name" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm focus:border-[#344B3A] focus:outline-none">
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-[#344B3A] uppercase mb-1">Phone Number</label>
+                                            <input type="text" id="chk-phone-${s.id}" placeholder="+88017XXXXXXXX" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm focus:border-[#344B3A] focus:outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-[#344B3A] uppercase mb-1">Address</label>
+                                            <input type="text" id="chk-address-${s.id}" placeholder="Dhanmondi, Dhaka" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm focus:border-[#344B3A] focus:outline-none">
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-[#344B3A] uppercase mb-1">Payment Method</label>
+                                            <select id="chk-payment-${s.id}" required class="w-full border border-[#A6A078] rounded-lg px-3 py-2 text-sm font-semibold">
+                                                <option value="" disabled selected>Select your Payment method</option>
+                                                <option value="Bkash">bKash</option>
+                                                <option value="Nagad">Nagad</option>
+                                                <option value="Card">Debit / Credit Card</option>
+                                                <option value="Cash">Cash at Counter</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-[#344B3A] uppercase mb-1">Promo Code (Optional)</label>
+                                            <div class="flex gap-1.5">
+                                                <input type="text" id="chk-promo-${s.id}" placeholder="WINTER2026" class="w-full border border-[#A6A078] rounded-lg px-2.5 py-2 text-xs uppercase">
+                                                <button type="button" onclick="applyPromoCode(${s.id})" class="px-3 py-2 bg-[#D6C99A] hover:bg-[#A6A078] text-[#17251F] font-bold rounded-lg text-xs">Apply</button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Live Fare Box -->
+                                    <div id="checkout-summary-${s.id}" class="bg-[#F1EBDD] p-3 rounded-xl border border-[#D6C99A] mt-2"></div>
+
+                                    <button type="submit" class="w-full bg-brand-accent font-extrabold py-3 rounded-xl shadow-md text-sm flex items-center justify-center gap-2">
+                                        <span>Confirm Booking</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    ` : ''}
+                </div>
+                `;
+            }).join('');
+
+            if (activeDrawerScheduleId) {
+                renderSeatGridOnly(activeDrawerScheduleId);
+                updateCheckoutSummary(activeDrawerScheduleId);
+            }
+        }
+
+        // ==================== SEARCH & FILTERS ====================
+
+        function scrollToResults() {
+            const heading = document.getElementById('search-results-heading');
+            if (heading) {
+                heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function handleSearch(e, shouldScroll = false) {
+            if (e) e.preventDefault();
+            const from = document.getElementById('search-from').value;
+            const to = document.getElementById('search-to').value;
+            const type = document.getElementById('filter-type').value;
+
+            const filtered = schedules.filter(s => {
+                const matchFrom = (from === 'All' || s.from.toLowerCase() === from.toLowerCase());
+                const matchTo = (to === 'All' || s.to.toLowerCase() === to.toLowerCase());
+                const matchType = (type === 'All' || s.busType === type);
+                return matchFrom && matchTo && matchType;
+            });
+            renderBusCards(filtered);
+            if (e || shouldScroll) {
+                scrollToResults();
+            }
+        }
+
+        function swapLocations() {
+            const fromEl = document.getElementById('search-from');
+            const toEl = document.getElementById('search-to');
+            const temp = fromEl.value;
+            if ([...fromEl.options].some(o => o.value === toEl.value)) fromEl.value = toEl.value;
+            if ([...toEl.options].some(o => o.value === temp)) toEl.value = temp;
+            handleSearch();
+        }
+
+        function quickRoute(from, to) {
+            document.getElementById('search-from').value = from;
+            document.getElementById('search-to').value = to;
+            handleSearch(null, true);
+        }
+
+        function updateLocationDropdowns() {
+            const fromEl = document.getElementById('search-from');
+            const toEl = document.getElementById('search-to');
+            const currentFrom = fromEl.value || 'All';
+            const currentTo = toEl.value || 'All';
+
+            const baseCities = ["Dhaka", "Chittagong", "Sylhet", "Cox's Bazar", "Rajshahi", "Noakhali", "Khulna", "Barisal", "Rangpur"];
+            const allCities = [...new Set([...baseCities, ...schedules.map(s => s.from), ...schedules.map(s => s.to)])];
+
+            fromEl.innerHTML = `<option value="All">All Cities</option>` +
+                allCities.map(city => `<option value="${city}" ${city === currentFrom ? 'selected' : ''}>${city}</option>`).join('');
+
+            toEl.innerHTML = `<option value="All">All Destinations</option>` +
+                allCities.map(city => `<option value="${city}" ${city === currentTo ? 'selected' : ''}>${city}</option>`).join('');
+        }
+
+        // ==================== ADMIN TABLES RENDERING ====================
+
+        function renderBookingsTable() {
+            const tbody = document.getElementById('bookings-table-body');
+            document.getElementById('badge-bookings').textContent = bookings.length;
+
+            tbody.innerHTML = bookings.map(b => {
+                const pass = passengers.find(p => p.id == b.passengerId) || { firstName: 'Unknown', lastName: 'User', phone: '' };
+                const sched = schedules.find(s => s.id == b.scheduleId) || { operator: 'Bus', from: 'N/A', to: 'N/A', fare: 0, busReg: 'N/A' };
+
+                let badgeClass = "bg-[#344B3A] text-[#F1EBDD]";
+                if (b.status === "Pending") badgeClass = "bg-[#D6C99A] text-[#17251F]";
+                if (b.status === "Cancelled") badgeClass = "bg-red-100 text-red-700";
+
+                return `
+                    <tr class="hover:bg-[#F1EBDD]/70 transition">
+                        <td class="py-3.5 px-4 font-mono font-bold text-[#17251F]">${b.pnr}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-semibold">${pass.firstName} ${pass.lastName}</div>
+                            <div class="text-xs text-[#65745A]">${pass.phone || ''}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-medium">${sched.from} → ${sched.to}</div>
+                            <div class="text-xs text-[#344B3A] font-semibold">${sched.operator} <span class="font-normal text-[#65745A]">(${sched.busReg})</span></div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            ${b.seats.map(seat => `<span class="bg-[#F1EBDD] border border-[#A6A078] px-2 py-0.5 rounded font-bold text-xs mr-1">${seat}</span>`).join('')}
+                        </td>
+                        <td class="py-3.5 px-4 font-bold">৳${b.totalPaid || (sched.fare * b.seats.length)}</td>
+                        <td class="py-3.5 px-4">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeClass}">${b.status}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right space-x-2">
+                            ${b.status !== 'Cancelled' ? `
+                            <button onclick="cancelBooking(${b.id})" class="text-amber-800 hover:bg-amber-100 font-semibold text-xs bg-amber-50 px-2.5 py-1.5 rounded transition" title="Cancelling frees up the seat">
+                                <i class="fa-solid fa-ban"></i> Cancel
+                            </button>` : ''}
+                            <button onclick="deleteBooking(${b.id})" class="text-red-700 hover:bg-red-100 font-semibold text-xs bg-red-50 px-2.5 py-1.5 rounded transition">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function cancelBooking(id) {
+            const b = bookings.find(item => item.id === id);
+            if (b) {
+                b.status = 'Cancelled';
+                showToast(`Booking ${b.pnr} cancelled. Seat(s) ${b.seats.join(', ')} are now available again!`);
+                renderAll();
+            }
+        }
+
+        function deleteBooking(id) {
+            bookings = bookings.filter(b => b.id !== id);
+            showToast("Booking record deleted!", true);
+            renderAll();
+        }
+
+        function renderSchedulesTable() {
+            const tbody = document.getElementById('schedules-table-body');
+            tbody.innerHTML = schedules.map(s => {
+                const availCount = getAvailableSeatCount(s);
+                return `
+                <tr class="hover:bg-[#F1EBDD]/70 transition">
+                    <td class="py-3.5 px-4 font-bold text-[#344B3A]">#${s.id}</td>
+                    <td class="py-3.5 px-4">
+                        <div class="font-bold text-[#17251F]">${s.operator}</div>
+                        <div class="font-mono text-xs text-[#344B3A]">${s.busReg} • <span class="font-semibold">${s.busType}</span></div>
+                    </td>
+                    <td class="py-3.5 px-4 font-semibold">${s.from} → ${s.to}</td>
+                    <td class="py-3.5 px-4 text-[#344B3A]">${s.date} at <b>${s.depTime}</b></td>
+                    <td class="py-3.5 px-4 font-bold text-[#17251F]">৳${s.fare}</td>
+                    <td class="py-3.5 px-4"><span class="bg-[#D6C99A] text-[#17251F] px-2.5 py-0.5 rounded-full text-xs font-bold">${availCount}</span></td>
+                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center justify-end gap-2">
+                            <button onclick="openScheduleModal(${s.id})" class="text-[#17251F] hover:bg-[#A6A078] font-semibold text-xs bg-[#D6C99A] px-2.5 py-1.5 rounded transition whitespace-nowrap">
+                                <i class="fa-solid fa-pen"></i> Edit
+                            </button>
+                            <button onclick="deleteSchedule(${s.id})" class="text-red-700 hover:bg-red-100 font-semibold text-xs bg-red-50 px-2.5 py-1.5 rounded transition whitespace-nowrap">
+                                <i class="fa-solid fa-trash"></i> Delete
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        function renderPassengersTable() {
+            const tbody = document.getElementById('passengers-table-body');
+            document.getElementById('badge-passengers').textContent = passengers.length;
+
+            tbody.innerHTML = passengers.map(p => `
+                <tr class="hover:bg-[#F1EBDD]/70 transition">
+                    <td class="py-3.5 px-4 font-bold text-[#344B3A]">#${p.id}</td>
+                    <td class="py-3.5 px-4 font-semibold text-[#17251F]">${p.firstName} ${p.lastName}</td>
+                    <td class="py-3.5 px-4 text-[#344B3A]">${p.email}</td>
+                    <td class="py-3.5 px-4 text-[#344B3A]">${p.address}</td>
+                    <td class="py-3.5 px-4 font-mono text-xs">${p.phone}</td>
+                    <td class="py-3.5 px-4 text-right space-x-2">
+                        <button onclick="openPassengerModal(${p.id})" class="text-[#17251F] hover:bg-[#A6A078] font-semibold text-xs bg-[#D6C99A] px-2.5 py-1.5 rounded transition">
+                            <i class="fa-solid fa-pen"></i> Edit
+                        </button>
+                        <button onclick="deletePassenger(${p.id})" class="text-red-700 hover:bg-red-100 font-semibold text-xs bg-red-50 px-2.5 py-1.5 rounded transition">
+                            <i class="fa-solid fa-trash"></i> Delete
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // ==================== SCHEDULE & PASSENGER MODALS ====================
+
+        function openScheduleModal(scheduleId = null) {
+            const modal = document.getElementById('schedule-modal');
+            const title = document.getElementById('schedule-modal-title');
+            if (scheduleId) {
+                const s = schedules.find(item => item.id === scheduleId);
+                title.textContent = `Edit Schedule #${s.id}`;
+                document.getElementById('edit-schedule-id').value = s.id;
+                document.getElementById('sched-operator').value = s.operator;
+                document.getElementById('sched-bus').value = s.busReg;
+                document.getElementById('sched-type').value = s.busType;
+                document.getElementById('sched-from').value = s.from;
+                document.getElementById('sched-to').value = s.to;
+                document.getElementById('sched-date').value = s.date;
+                document.getElementById('sched-time').value = s.depTime;
+                document.getElementById('sched-fare').value = s.fare;
+                document.getElementById('sched-seats').value = s.totalSeats || 16;
+            } else {
+                title.textContent = "Add New Bus Schedule";
+                document.getElementById('edit-schedule-id').value = "";
+                document.getElementById('sched-bus').value = "";
+                document.getElementById('sched-from').value = "Dhaka";
+                document.getElementById('sched-to').value = "";
+                document.getElementById('sched-date').value = "2026-11-18";
+                document.getElementById('sched-time').value = "09:00";
+                document.getElementById('sched-fare').value = "";
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function saveSchedule(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-schedule-id').value;
+            const data = {
+                operator: document.getElementById('sched-operator').value,
+                busReg: document.getElementById('sched-bus').value.trim(),
+                busType: document.getElementById('sched-type').value,
+                from: document.getElementById('sched-from').value.trim(),
+                to: document.getElementById('sched-to').value.trim(),
+                date: document.getElementById('sched-date').value,
+                depTime: document.getElementById('sched-time').value,
+                arrTime: "15:30",
+                fare: parseFloat(document.getElementById('sched-fare').value),
+                totalSeats: parseInt(document.getElementById('sched-seats').value)
+            };
+
+            if (id) {
+                const index = schedules.findIndex(s => s.id == id);
+                if (index !== -1) schedules[index] = { ...schedules[index], ...data };
+                showToast("Schedule updated!");
+            } else {
+                const newId = schedules.length ? Math.max(...schedules.map(s => s.id)) + 1 : 1;
+                schedules.push({ id: newId, ...data });
+                showToast("New schedule added!");
+            }
+            closeModal('schedule-modal');
+            renderAll();
+        }
+
+        function deleteSchedule(id) {
+            schedules = schedules.filter(s => s.id !== id);
+            showToast("Schedule deleted!", true);
+            renderAll();
+        }
+
+        function openPassengerModal(passengerId = null) {
+            const modal = document.getElementById('passenger-modal');
+            const title = document.getElementById('passenger-modal-title');
+            if (passengerId) {
+                const p = passengers.find(item => item.id === passengerId);
+                title.textContent = `Edit Passenger #${p.id}`;
+                document.getElementById('edit-passenger-id').value = p.id;
+                document.getElementById('pass-fname').value = p.firstName;
+                document.getElementById('pass-lname').value = p.lastName;
+                document.getElementById('pass-email').value = p.email;
+                document.getElementById('pass-address').value = p.address;
+                document.getElementById('pass-phone').value = p.phone;
+            } else {
+                title.textContent = "Register New Passenger";
+                document.getElementById('edit-passenger-id').value = "";
+                document.getElementById('pass-fname').value = "";
+                document.getElementById('pass-lname').value = "";
+                document.getElementById('pass-email').value = "";
+                document.getElementById('pass-address').value = "";
+                document.getElementById('pass-phone').value = "";
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function savePassenger(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-passenger-id').value;
+            const data = {
+                firstName: document.getElementById('pass-fname').value.trim(),
+                lastName: document.getElementById('pass-lname').value.trim(),
+                email: document.getElementById('pass-email').value.trim(),
+                address: document.getElementById('pass-address').value.trim(),
+                phone: document.getElementById('pass-phone').value.trim()
+            };
+
+            if (id) {
+                const index = passengers.findIndex(p => p.id == id);
+                if (index !== -1) passengers[index] = { ...passengers[index], ...data };
+                showToast("Passenger updated!");
+            } else {
+                const newId = passengers.length ? Math.max(...passengers.map(p => p.id)) + 1 : 1;
+                passengers.push({ id: newId, ...data });
+                showToast("Passenger registered!");
+            }
+            closeModal('passenger-modal');
+            renderAll();
+        }
+
+        function deletePassenger(id) {
+            passengers = passengers.filter(p => p.id !== id);
+            showToast("Passenger removed!", true);
+            renderAll();
+        }
+
+        function renderAll() {
+            updateLocationDropdowns();
+            handleSearch();
+            renderBookingsTable();
+            renderSchedulesTable();
+            renderPassengersTable();
+        }
+
+        window.onload = renderAll;
+    </script>
+</body>
+</html>
